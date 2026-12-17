@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบตรวจสอบคะแนนสอบรายบุคคล</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --indigo: #4f46e5;
+      --violet: #7c3aed;
+      --teal: #0d9488;
+      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.1);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Prompt", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(160deg, #e0e7ff 0%, var(--bg) 45%, #e2e8f0 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .page-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .school-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: var(--primary-dark);
+      font-weight: 500;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .page-header h1 {
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .page-header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    /* Demo notice */
+    .demo-banner {
+      display: none;
+      background: var(--warning-soft);
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.85rem;
+      margin-bottom: 18px;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .demo-banner.visible {
+      display: flex;
+    }
+
+    .demo-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .demo-chip {
+      background: #ffffff;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s ease;
+    }
+
+    .demo-chip:hover {
+      background: #fef3c7;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      margin-bottom: 20px;
+    }
+
+    /* Lookup form */
+    .verify-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .verify-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .search-form {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .input-wrap {
+      flex: 1 1 240px;
+      position: relative;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      height: 50px;
+      padding: 0 42px 0 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--surface-soft);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .input-wrap input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      display: none;
+      line-height: 1;
+    }
+
+    .clear-btn.visible {
+      display: block;
+    }
+
+    .btn {
+      height: 50px;
+      padding: 0 24px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s ease, background 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      min-width: 150px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+      height: 42px;
+      padding: 0 16px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    /* Alert */
+    .alert {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .alert.visible {
+      display: flex;
+    }
+
+    .alert-error {
+      background: var(--danger-soft);
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Result Section */
+    .result-section {
+      display: none;
+      animation: fadeUp 0.28s ease-out;
+    }
+
+    .result-section.visible {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .student-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .student-identity {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--indigo));
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .student-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .student-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .verified-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid #a7f3d0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    /* Total Summary Banner */
+    .total-banner {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #4f46e5 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 22px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .total-label {
+      font-size: 0.92rem;
+      opacity: 0.9;
+    }
+
+    .total-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .total-score {
+      font-size: 2.5rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .total-max {
+      font-size: 1.05rem;
+      opacity: 0.85;
+    }
+
+    .grade-box {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(6px);
+      border-radius: 12px;
+      padding: 10px 20px;
+      text-align: center;
+      min-width: 110px;
+    }
+
+    .grade-box-label {
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+
+    .grade-box-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    /* Score Grid */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    @media (max-width: 560px) {
+      .score-grid {
+        grid-template-columns: 1fr;
+      }
+      .card {
+        padding: 20px 18px;
+      }
+    }
+
+    .score-item {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .score-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .score-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .score-tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .tag-pre { background: #dbeafe; color: #1e40af; }
+    .tag-mid { background: #ede9fe; color: #5b21b6; }
+    .tag-post { background: #ccfbf1; color: #115e59; }
+    .tag-final { background: #fef3c7; color: #92400e; }
+
+    .score-number-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .score-number {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .score-of {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.5s ease;
+    }
+
+    .fill-pre { background: var(--primary); }
+    .fill-mid { background: var(--violet); }
+    .fill-post { background: var(--teal); }
+    .fill-final { background: var(--warning); }
+
+    /* Note box */
+    .note-box {
+      display: none;
+      background: var(--surface-soft);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 0.9rem;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+
+    .note-box.visible {
+      display: block;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .timestamp {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Footer */
+    .page-footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 24px;
+    }
+
+    /* Print Styles */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .lookup-card,
+      .demo-banner,
+      .action-buttons,
+      .page-footer {
+        display: none !important;
+      }
+      .card {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+      }
+      .total-banner {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="page-header">
+      <div class="school-badge" id="subjectBadge">รายวิชา • ภาคเรียนที่ 1/2569</div>
+      <h1>ระบบตรวจสอบคะแนนผลสอบรายบุคคล</h1>
+      <p id="schoolSubTitle">กรอกรหัสประจำตัวนักเรียนเพื่อยืนยันตัวตนและดูคะแนนสอบของคุณ</p>
+    </header>
+
+    <!-- Demo Notice (ซ่อนอัตโนมัติเมื่อเชื่อมต่อ Google Sheet แล้ว) -->
+    <div class="demo-banner" id="demoBanner">
+      <span>ℹ️</span>
+      <div>
+        <strong>กำลังใช้งานโหมดข้อมูลตัวอย่าง (Demo)</strong> — สามารถเปิดไฟล์ <code>index.html</code> และแก้ไขค่า <code>CONFIG</code> ด้านล่างเพื่อเชื่อมต่อกับ Google Sheet จริงของท่านได้ทันที
+        <div class="demo-chips">
+          <span>ทดลองรหัส:</span>
+          <button type="button" class="demo-chip" data-demo-id="67001">67001</button>
+          <button type="button" class="demo-chip" data-demo-id="67002">67002</button>
+          <button type="button" class="demo-chip" data-demo-id="67003">67003</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verification / Search Card -->
+    <section class="card lookup-card">
+      <div class="verify-title">
+        <span>🔐</span>
+        <span>ยืนยันตัวตนนักเรียน</span>
+      </div>
+      <p class="verify-desc">กรุณากรอก <strong>รหัสประจำตัวนักเรียน</strong> ของตนเองให้ถูกต้อง แล้วกดปุ่มตรวจสอบคะแนน</p>
+
+      <form class="search-form" id="scoreForm" novalidate>
+        <div class="input-wrap">
+          <input
+            type="text"
+            id="studentIdInput"
+            placeholder="เช่น 67001"
+            autocomplete="off"
+            inputmode="text"
+            aria-label="รหัสประจำตัวนักเรียน"
+            required
+          />
+          <button type="button" class="clear-btn" id="clearInputBtn" title="ล้างข้อมูล" aria-label="ล้างข้อมูล">✕</button>
+        </div>
+        <button type="submit" class="btn btn-primary" id="submitBtn">
+          <span id="submitBtnText">ตรวจสอบคะแนน</span>
+        </button>
+      </form>
+
+      <div class="alert alert-error" id="errorBox" role="alert">
+        <span>⚠️</span>
+        <span id="errorText">ไม่พบข้อมูล</span>
+      </div>
+    </section>
+
+    <!-- Individual Score Result Card -->
+    <section class="card result-section" id="resultSection" aria-live="polite">
+      <div class="student-header">
+        <div class="student-identity">
+          <div class="avatar" id="studentAvatar">น</div>
+          <div>
+            <div class="student-name" id="studentName">-</div>
+            <div class="student-meta">
+              <span>รหัสประจำตัว: <strong id="resStudentId">-</strong></span>
+              <span id="resClassroomWrap">ชั้น/ห้อง: <strong id="resClassroom">-</strong></span>
+              <span id="resNumberWrap">เลขที่: <strong id="resNumber">-</strong></span>
+            </div>
+          </div>
+        </div>
+        <div class="verified-pill">✓ ยืนยันตัวตนสำเร็จ</div>
+      </div>
+
+      <!-- Total Score Banner -->
+      <div class="total-banner">
+        <div>
+          <div class="total-label">คะแนนรวมทั้งหมด</div>
+          <div class="total-value-row">
+            <span class="total-score" id="scoreTotal">-</span>
+            <span class="total-max" id="maxTotalLabel">/ 100 คะแนน</span>
+          </div>
+        </div>
+        <div class="grade-box" id="gradeBox">
+          <div class="grade-box-label">ผลการเรียน (เกรด)</div>
+          <div class="grade-box-value" id="scoreGrade">-</div>
+        </div>
+      </div>
+
+      <!-- 4 Score Components -->
+      <div class="score-grid">
+        <div class="score-item">
+          <div class="score-item-top">
+            <span class="score-title">คะแนนก่อนกลางภาค</span>
+            <span class="score-tag tag-pre">เก็บก่อนกลางภาค</span>
+          </div>
+          <div class="score-number-row">
+            <span class="score-number" id="scorePre">-</span>
+            <span class="score-of" id="maxPreLabel">เต็ม 30</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill fill-pre" id="barPre"></div>
+          </div>
+        </div>
+
+        <div class="score-item">
+          <div class="score-item-top">
+            <span class="score-title">คะแนนกลางภาค</span>
+            <span class="score-tag tag-mid">สอบกลางภาค</span>
+          </div>
+          <div class="score-number-row">
+            <span class="score-number" id="scoreMid">-</span>
+            <span class="score-of" id="maxMidLabel">เต็ม 20</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill fill-mid" id="barMid"></div>
+          </div>
+        </div>
+
+        <div class="score-item">
+          <div class="score-item-top">
+            <span class="score-title">คะแนนหลังกลางภาค</span>
+            <span class="score-tag tag-post">เก็บหลังกลางภาค</span>
+          </div>
+          <div class="score-number-row">
+            <span class="score-number" id="scorePost">-</span>
+            <span class="score-of" id="maxPostLabel">เต็ม 30</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill fill-post" id="barPost"></div>
+          </div>
+        </div>
+
+        <div class="score-item">
+          <div class="score-item-top">
+            <span class="score-title">คะแนนปลายภาค</span>
+            <span class="score-tag tag-final">สอบปลายภาค</span>
+          </div>
+          <div class="score-number-row">
+            <span class="score-number" id="scoreFinal">-</span>
+            <span class="score-of" id="maxFinalLabel">เต็ม 20</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill fill-final" id="barFinal"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Note -->
+      <div class="note-box" id="noteBox">
+        <strong>หมายเหตุจากครูผู้สอน:</strong> <span id="noteText"></span>
+      </div>
+
+      <div class="result-actions">
+        <span class="timestamp" id="checkedAtText">ตรวจสอบเมื่อ: -</span>
+        <div class="action-buttons">
+          <button type="button" class="btn btn-secondary" id="printBtn">🖨️ พิมพ์ / บันทึก PDF</button>
+          <button type="button" class="btn btn-secondary" id="resetBtn">🔍 ตรวจสอบรหัสอื่น</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer" id="footerText">
+      หากพบข้อสงสัยเกี่ยวกับคะแนน กรุณาติดต่อครูผู้สอนประจำรายวิชา
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * การตั้งค่าการเชื่อมต่อ Google Sheet (CONFIG)
+     * =========================================================================
+     * เลือกรูปแบบที่ต้องการใน SOURCE_TYPE:
+     * 1. 'apps_script' : (แนะนำ/ปลอดภัยที่สุด) ใช้ลิงก์ Web App จากไฟล์ Code.gs
+     *                    Google Sheet ไม่ต้องเปิดสาธารณะ และดึงเฉพาะข้อมูลของนักเรียนคนนั้น
+     * 2. 'gviz'        : ดึงจาก Google Sheet โดยตรงด้วย SHEET_ID (ต้องตั้งแชร์เป็น
+     *                    "ทุกคนที่มีลิงก์สามารถดูได้") ใช้งานได้แม้เปิดไฟล์ index.html จากเครื่อง
+     * 3. 'csv'         : ดึงจากลิงก์ Google Sheet ที่เผยแพร่เป็นเว็บแบบ CSV
+     * 4. 'demo'        : โหมดข้อมูลตัวอย่างสำหรับทดสอบหน้าเว็บ
+     */
+    const CONFIG = {
+      // เปลี่ยนเป็น 'apps_script' หรือ 'gviz' หรือ 'csv' เมื่อพร้อมใช้งานจริง
+      //SOURCE_TYPE: "demo",
+
+      // [วิธีที่ 1] สำหรับ SOURCE_TYPE: 'apps_script' รันแยก ไฟล์ได้
+      SOURCE_TYPE: 'apps_script',
+      APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbz9R59R9MgRcm6srKHzKhkJ9D_HEi88X1oQmLpuamJ0mOO_5AxG000v9kFNIyYVAGmm/exec",
+      //https://script.google.com/macros/s/AKfycbx0muUCK_6Q0_R6x9Mai4BrPB68iljL7CDWeyYbZ51CeWcK4ezIKSdE2MM2xsenr0we/exec
+
+      // [วิธีที่ 2] สำหรับ SOURCE_TYPE: 'gviz'
+      // คัดลอก ID จาก URL ของ Google Sheet: https://docs.google.com/spreadsheets/d/[GOOGLE_SHEET_ID]/edit
+      //SOURCE_TYPE: 'gviz',
+      //GOOGLE_SHEET_ID: "1TRwhztk6yq_UhV1hnBfMdTvXZEISOsDLV0AWY0YT9U0",
+      SHEET_NAME: "score", // ชื่อแท็บ (Sheet tab) ใน Google Sheet
+
+      // [วิธีที่ 3] สำหรับ SOURCE_TYPE: 'csv'
+      //CSV_URL: "https://docs.google.com/spreadsheets/d/e/YOUR_PUBLISHED_ID/pub?output=csv",
+
+      // ข้อมูลรายวิชา / โรงเรียนที่แสดงด้านบน
+      SUBJECT_BADGE: "รายวิชาคณิตศาสตร์ • ภาคเรียนที่ 1/2569",
+      SCHOOL_SUBTITLE: "กรอกรหัสประจำตัวนักเรียนเพื่อยืนยันตัวตนและดูคะแนนสอบของคุณ",
+      FOOTER_TEXT: "หากพบข้อสงสัยเกี่ยวกับคะแนน กรุณาติดต่อครูผู้สอนประจำรายวิชา",
+
+      // คะแนนเต็มของแต่ละส่วน (ใช้แสดงผลและแถบความคืบหน้า)
+      MAX_SCORES: {
+        preMidterm: 30,
+        midterm: 20,
+        postMidterm: 30,
+        final: 20,
+        total: 100
+      },
+
+      // แสดงกล่องเกรดหรือไม่ (true = แสดง, false = ซ่อน)
+      SHOW_GRADE: true,
+      // ถ้าใน Google Sheet ไม่มีคอลัมน์เกรด ให้คำนวณเกรดอัตโนมัติจากคะแนนรวม (ร้อยละ) หรือไม่
+      AUTO_CALCULATE_GRADE: true,
+
+      // จับคู่ชื่อหัวคอลัมน์ใน Google Sheet (แถวที่ 1)
+      // หรือกำหนดเป็นดัชนีคอลัมน์ (0 = A, 1 = B, ...) ใน COLUMN_INDEX ด้านล่างหากไม่ตรงชื่อ
+      COLUMNS: {
+        studentId: [
+          "รหัสประจำตัวนักเรียน",
+          "รหัสนักเรียน",
+          "รหัสประจำตัว",
+          "เลขประจำตัวนักเรียน",
+          "เลขประจำตัว",
+          "รหัสผู้เรียน",
+          "รหัส",
+          "student_id",
+          "student id",
+          "studentid",
+          "id"
+        ],
+        name: ["ชื่อ-นามสกุล", "ชื่อ-สกุล", "ชื่อสกุล", "ชื่อ - นามสกุล", "ชื่อ - สกุล", "ชื่อ", "name"],
+        classroom: ["ชั้น/ห้อง", "ชั้น", "ห้อง", "class", "room"],
+        number: ["เลขที่", "no", "number"],
+        preMidterm: ["ก่อนกลางภาค", "คะแนนก่อนกลางภาค", "pre_midterm"],
+        midterm: ["กลางภาค", "คะแนนกลางภาค", "midterm"],
+        postMidterm: ["หลังกลางภาค", "คะแนนหลังกลางภาค", "post_midterm"],
+        final: ["ปลายภาค", "คะแนนปลายภาค", "final"],
+        total: ["คะแนนรวม", "รวม", "total"],
+        grade: ["เกรด", "ผลการเรียน", "grade"],
+        note: ["หมายเหตุ", "note", "remark"]
+      },
+
+      // สำรองกรณีหัวคอลัมน์ใน Sheet ไม่ตรงกับชื่อด้านบน (0 = คอลัมน์ A, 1 = B, ...)
+      FALLBACK_INDEX: {
+        studentId: 0,   // A: รหัสประจำตัวนักเรียน
+        name: 1,        // B: ชื่อ-นามสกุล
+        classroom: 2,   // C: ชั้น/ห้อง
+        number: 3,      // D: เลขที่
+        preMidterm: 4,  // E: ก่อนกลางภาค
+        midterm: 5,     // F: กลางภาค
+        postMidterm: 6, // G: หลังกลางภาค
+        final: 7,       // H: ปลายภาค
+        total: 8,       // I: คะแนนรวม
+        grade: 9,       // J: เกรด (ถ้ามี)
+        note: 10        // K: หมายเหตุ (ถ้ามี)
+      }
+    };
+
+    // ข้อมูลตัวอย่างสำหรับโหมด Demo
+    const DEMO_STUDENTS = [
+      {
+        studentId: "67001",
+        name: "เด็กหญิงปิยะดา ใจดี",
+        classroom: "ม.1/1",
+        number: "1",
+        preMidterm: 22,
+        midterm: 17,
+        postMidterm: 23,
+        final: 26,
+        total: 88,
+        grade: "4",
+        note: "ส่งงานครบถ้วน ตั้งใจเรียนดีมาก"
+      },
+      {
+        studentId: "67002",
+        name: "เด็กชายธนกฤต รักเรียน",
+        classroom: "ม.1/1",
+        number: "2",
+        preMidterm: 18,
+        midterm: 14,
+        postMidterm: 19,
+        final: 21,
+        total: 72,
+        grade: "3",
+        note: ""
+      },
+      {
+        studentId: "67003",
+        name: "เด็กหญิงกัญญาณัฐ สว่างวงศ์",
+        classroom: "ม.1/2",
+        number: "5",
+        preMidterm: 15,
+        midterm: 11,
+        postMidterm: 16,
+        final: "",
+        total: 42,
+        grade: "รอสอบปลายภาค",
+        note: "รออัปเดตคะแนนสอบปลายภาค"
+      }
+    ];
+
+    // DOM Elements
+    const el = {
+      subjectBadge: document.getElementById("subjectBadge"),
+      schoolSubTitle: document.getElementById("schoolSubTitle"),
+      footerText: document.getElementById("footerText"),
+      demoBanner: document.getElementById("demoBanner"),
+      scoreForm: document.getElementById("scoreForm"),
+      studentIdInput: document.getElementById("studentIdInput"),
+      clearInputBtn: document.getElementById("clearInputBtn"),
+      submitBtn: document.getElementById("submitBtn"),
+      submitBtnText: document.getElementById("submitBtnText"),
+      errorBox: document.getElementById("errorBox"),
+      errorText: document.getElementById("errorText"),
+      resultSection: document.getElementById("resultSection"),
+      studentAvatar: document.getElementById("studentAvatar"),
+      studentName: document.getElementById("studentName"),
+      resStudentId: document.getElementById("resStudentId"),
+      resClassroomWrap: document.getElementById("resClassroomWrap"),
+      resClassroom: document.getElementById("resClassroom"),
+      resNumberWrap: document.getElementById("resNumberWrap"),
+      resNumber: document.getElementById("resNumber"),
+      scoreTotal: document.getElementById("scoreTotal"),
+      maxTotalLabel: document.getElementById("maxTotalLabel"),
+      gradeBox: document.getElementById("gradeBox"),
+      scoreGrade: document.getElementById("scoreGrade"),
+      scorePre: document.getElementById("scorePre"),
+      scoreMid: document.getElementById("scoreMid"),
+      scorePost: document.getElementById("scorePost"),
+      scoreFinal: document.getElementById("scoreFinal"),
+      maxPreLabel: document.getElementById("maxPreLabel"),
+      maxMidLabel: document.getElementById("maxMidLabel"),
+      maxPostLabel: document.getElementById("maxPostLabel"),
+      maxFinalLabel: document.getElementById("maxFinalLabel"),
+      barPre: document.getElementById("barPre"),
+      barMid: document.getElementById("barMid"),
+      barPost: document.getElementById("barPost"),
+      barFinal: document.getElementById("barFinal"),
+      noteBox: document.getElementById("noteBox"),
+      noteText: document.getElementById("noteText"),
+      checkedAtText: document.getElementById("checkedAtText"),
+      printBtn: document.getElementById("printBtn"),
+      resetBtn: document.getElementById("resetBtn")
+    };
+
+    function initPage() {
+      el.subjectBadge.textContent = CONFIG.SUBJECT_BADGE;
+      el.schoolSubTitle.textContent = CONFIG.SCHOOL_SUBTITLE;
+      el.footerText.textContent = CONFIG.FOOTER_TEXT;
+
+      el.maxPreLabel.textContent = `เต็ม ${CONFIG.MAX_SCORES.preMidterm}`;
+      el.maxMidLabel.textContent = `เต็ม ${CONFIG.MAX_SCORES.midterm}`;
+      el.maxPostLabel.textContent = `เต็ม ${CONFIG.MAX_SCORES.postMidterm}`;
+      el.maxFinalLabel.textContent = `เต็ม ${CONFIG.MAX_SCORES.final}`;
+      el.maxTotalLabel.textContent = `/ ${CONFIG.MAX_SCORES.total} คะแนน`;
+
+      if (!CONFIG.SHOW_GRADE) {
+        el.gradeBox.style.display = "none";
+      }
+
+      if (CONFIG.SOURCE_TYPE === "demo" && !isAppsScriptRuntime()) {
+        el.demoBanner.classList.add("visible");
+      }
+
+      document.querySelectorAll("[data-demo-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.studentIdInput.value = btn.getAttribute("data-demo-id");
+          toggleClearBtn();
+          el.scoreForm.dispatchEvent(new Event("submit"));
+        });
+      });
+
+      el.studentIdInput.addEventListener("input", () => {
+        toggleClearBtn();
+        hideError();
+      });
+
+      el.clearInputBtn.addEventListener("click", () => {
+        el.studentIdInput.value = "";
+        toggleClearBtn();
+        hideError();
+        el.studentIdInput.focus();
+      });
+
+      el.scoreForm.addEventListener("submit", handleSearchSubmit);
+
+      el.printBtn.addEventListener("click", () => window.print());
+      el.resetBtn.addEventListener("click", () => {
+        el.resultSection.classList.remove("visible");
+        el.studentIdInput.value = "";
+        toggleClearBtn();
+        hideError();
+        el.studentIdInput.focus();
+      });
+    }
+
+    function toggleClearBtn() {
+      el.clearInputBtn.classList.toggle("visible", el.studentIdInput.value.trim().length > 0);
+    }
+
+    function setLoading(isLoading) {
+      el.submitBtn.disabled = isLoading;
+      if (isLoading) {
+        el.submitBtnText.innerHTML = '<span class="spinner"></span> กำลังตรวจสอบ...';
+      } else {
+        el.submitBtnText.textContent = "ตรวจสอบคะแนน";
+      }
+    }
+
+    function showError(message) {
+      el.errorText.textContent = message;
+      el.errorBox.classList.add("visible");
+      el.resultSection.classList.remove("visible");
+    }
+
+    function hideError() {
+      el.errorBox.classList.remove("visible");
+    }
+
+    async function handleSearchSubmit(event) {
+      event.preventDefault();
+      hideError();
+
+      const rawId = el.studentIdInput.value.trim();
+      if (!rawId) {
+        showError("กรุณากรอกรหัสประจำตัวนักเรียนก่อนกดตรวจสอบ");
+        el.studentIdInput.focus();
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const student = await fetchStudentScore(rawId);
+        if (!student) {
+          showError(`ไม่พบข้อมูลของรหัสประจำตัวนักเรียน "${rawId}" กรุณาตรวจสอบความถูกต้องอีกครั้ง`);
+          return;
+        }
+        renderStudentResult(student);
+      } catch (err) {
+        console.error(err);
+        showError(err.message || "เกิดข้อผิดพลาดในการเชื่อมต่อข้อมูล Google Sheet");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function isAppsScriptRuntime() {
+      return typeof google !== "undefined" && google.script && google.script.run;
+    }
+
+    async function fetchStudentScore(studentId) {
+      // ถ้ารันหน้าเว็บอยู่ภายใน Google Apps Script (HtmlService) ให้เรียก Code.gs โดยตรง
+      if (isAppsScriptRuntime()) {
+        try {
+          return await fetchFromAppsScriptRun(studentId);
+        } catch (appsScriptErr) {
+          if (CONFIG.SOURCE_TYPE === "gviz") {
+            console.warn("Apps Script fallback to gviz:", appsScriptErr);
+            return await fetchFromGviz(studentId);
+          }
+          throw appsScriptErr;
+        }
+      }
+
+      switch (CONFIG.SOURCE_TYPE) {
+        case "demo":
+          return DEMO_STUDENTS.find(
+            (s) => normalizeId(s.studentId) === normalizeId(studentId)
+          ) || null;
+
+        case "apps_script":
+          return await fetchFromAppsScript(studentId);
+
+        case "gviz":
+          return await fetchFromGviz(studentId);
+
+        case "csv":
+          return await fetchFromCsv(studentId);
+
+        default:
+          throw new Error("ค่า CONFIG.SOURCE_TYPE ไม่ถูกต้อง");
+      }
+    }
+
+    function fetchFromAppsScriptRun(studentId) {
+      return new Promise((resolve, reject) => {
+        google.script.run
+          .withSuccessHandler((data) => {
+            if (!data || !data.ok) {
+              if (data && data.notFound) {
+                resolve(null);
+                return;
+              }
+              reject(new Error((data && data.error) || "ไม่สามารถดึงข้อมูลได้"));
+              return;
+            }
+            resolve(normalizeStudentObject(data.student));
+          })
+          .withFailureHandler((err) => {
+            reject(new Error((err && err.message) || "เกิดข้อผิดพลาดในการเรียกใช้ Apps Script"));
+          })
+          .getStudentScore(studentId);
+      });
+    }
+
+    function normalizeId(val) {
+      return String(val ?? "").trim().toLowerCase();
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. Fetch via Google Apps Script Web App (รองรับทั้ง fetch และ JSONP fallback)
+    // -------------------------------------------------------------------------
+    async function fetchFromAppsScript(studentId) {
+      if (!CONFIG.APPS_SCRIPT_URL || CONFIG.APPS_SCRIPT_URL.includes("YOUR_DEPLOYMENT_ID")) {
+        throw new Error("ยังไม่ได้ตั้งค่า APPS_SCRIPT_URL ในไฟล์ index.html");
+      }
+
+      const url = new URL(CONFIG.APPS_SCRIPT_URL);
+      url.searchParams.set("id", studentId);
+
+      let data;
+      try {
+        const response = await fetch(url.toString(), { method: "GET" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        data = await response.json();
+      } catch (fetchErr) {
+        // Fallback เป็น JSONP กรณีเปิดจาก file:// แล้วติด CORS
+        data = await loadJsonp(url.toString(), "callback");
+      }
+
+      if (!data.ok) {
+        if (data.notFound) {
+          if (data.meta) console.info("Apps Script meta:", data.meta);
+          return null;
+        }
+        throw new Error(data.error || "ไม่สามารถดึงข้อมูลได้");
+      }
+      return normalizeStudentObject(data.student);
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. Fetch via Google Visualization JSONP (ใช้ได้แม้เปิดจาก file://)
+    // -------------------------------------------------------------------------
+    async function fetchFromGviz(studentId) {
+      if (!CONFIG.GOOGLE_SHEET_ID || CONFIG.GOOGLE_SHEET_ID === "YOUR_GOOGLE_SHEET_ID") {
+        throw new Error("ยังไม่ได้ตั้งค่า GOOGLE_SHEET_ID ในไฟล์ index.html");
+      }
+
+      const cbName = "__gvizScoreCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+      const baseUrl = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(CONFIG.GOOGLE_SHEET_ID)}/gviz/tq`;
+      const params = new URLSearchParams({
+        sheet: CONFIG.SHEET_NAME,
+        headers: "1",
+        tqx: `out:json;responseHandler:${cbName}`
+      });
+
+      const response = await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error("หมดเวลาในการเชื่อมต่อ Google Sheet กรุณาตรวจสอบสิทธิ์การแชร์ชีต"));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (payload) => {
+          cleanup();
+          resolve(payload);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("ไม่สามารถโหลดข้อมูลจาก Google Sheet ได้ (ตรวจสอบ GOOGLE_SHEET_ID และสิทธิ์แชร์แบบทุกคนที่มีลิงก์)"));
+        };
+
+        script.src = `${baseUrl}?${params.toString()}`;
+        document.body.appendChild(script);
+      });
+
+      if (!response || response.status === "error") {
+        const msg = response?.errors?.[0]?.detailed_message || "รูปแบบข้อมูล Google Sheet ไม่ถูกต้อง";
+        throw new Error(msg);
+      }
+
+      const table = response.table;
+      const headers = (table.cols || []).map((c) => String(c.label || "").trim());
+      const rows = (table.rows || []).map((r) =>
+        (r.c || []).map((cell) => {
+          if (!cell) return "";
+          if (cell.v !== null && cell.v !== undefined) {
+            return { v: cell.v, f: cell.f !== undefined && cell.f !== null ? String(cell.f) : "" };
+          }
+          return cell.f !== undefined && cell.f !== null ? String(cell.f) : "";
+        })
+      );
+
+      // กรณี gviz ไม่แยก header อัตโนมัติ (label ว่างทั้งหมด) ให้ใช้แถวแรกเป็นหัวตาราง
+      let dataRows = rows;
+      let resolvedHeaders = headers;
+      if (headers.every((h) => !h) && rows.length > 0) {
+        resolvedHeaders = rows[0].map((cell) => String(unwrapGvizCell(cell)).trim());
+        dataRows = rows.slice(1);
+      }
+
+      return findStudentInMatrix(resolvedHeaders, dataRows, studentId);
+    }
+
+    function unwrapGvizCell(cell) {
+      if (cell && typeof cell === "object" && "v" in cell) {
+        return cell.v;
+      }
+      return cell;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. Fetch via Published CSV URL
+    // -------------------------------------------------------------------------
+    async function fetchFromCsv(studentId) {
+      if (!CONFIG.CSV_URL || CONFIG.CSV_URL.includes("YOUR_PUBLISHED_ID")) {
+        throw new Error("ยังไม่ได้ตั้งค่า CSV_URL ในไฟล์ index.html");
+      }
+
+      const response = await fetch(CONFIG.CSV_URL, { cache: "no-store" });
+      if (!response.ok) {
+        throw new Error("ไม่สามารถดึงข้อมูลไฟล์ CSV จาก Google Sheet ได้");
+      }
+
+      const csvText = await response.text();
+      const matrix = parseCsv(csvText);
+      if (matrix.length < 2) {
+        throw new Error("ไม่พบข้อมูลตารางคะแนนใน Google Sheet");
+      }
+
+      const headers = matrix[0].map((h) => String(h || "").trim());
+      const dataRows = matrix.slice(1);
+      return findStudentInMatrix(headers, dataRows, studentId);
+    }
+
+    function loadJsonp(baseUrl, callbackParam = "callback") {
+      return new Promise((resolve, reject) => {
+        const cbName = "__jsonpCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const url = new URL(baseUrl);
+        url.searchParams.set(callbackParam, cbName);
+
+        const script = document.createElement("script");
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error("หมดเวลาในการเชื่อมต่อเซิร์ฟเวอร์"));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timeout);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        }
+
+        window[cbName] = (payload) => {
+          cleanup();
+          resolve(payload);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("ไม่สามารถเชื่อมต่อ Google Apps Script ได้"));
+        };
+
+        script.src = url.toString();
+        document.body.appendChild(script);
+      });
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let current = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (char === '"' && next === '"') {
+            current += '"';
+            i++;
+          } else if (char === '"') {
+            inQuotes = false;
+          } else {
+            current += char;
+          }
+        } else {
+          if (char === '"') {
+            inQuotes = true;
+          } else if (char === ",") {
+            row.push(current);
+            current = "";
+          } else if (char === "\r" && next === "\n") {
+            row.push(current);
+            rows.push(row);
+            row = [];
+            current = "";
+            i++;
+          } else if (char === "\n" || char === "\r") {
+            row.push(current);
+            rows.push(row);
+            row = [];
+            current = "";
+          } else {
+            current += char;
+          }
+        }
+      }
+
+      if (current.length > 0 || row.length > 0) {
+        row.push(current);
+        rows.push(row);
+      }
+
+      return rows;
+    }
+
+    function resolveColumnMap(headers) {
+      const normalizedHeaders = headers.map((h) => String(h || "").trim().toLowerCase());
+      const map = {};
+
+      for (const [field, candidates] of Object.entries(CONFIG.COLUMNS)) {
+        let idx = -1;
+        for (const candidate of candidates) {
+          const target = candidate.toLowerCase();
+          idx = normalizedHeaders.findIndex((h) => h === target);
+          if (idx !== -1) break;
+        }
+        if (idx === -1) {
+          idx = CONFIG.FALLBACK_INDEX[field];
+        }
+        map[field] = idx;
+      }
+
+      return map;
+    }
+
+    function findStudentInMatrix(headers, rows, studentId) {
+      const colMap = resolveColumnMap(headers);
+      const targetId = normalizeId(studentId);
+
+      const matchedRow = rows.find((row) => {
+        const cell = row[colMap.studentId];
+        if (cell && typeof cell === "object" && "v" in cell) {
+          return normalizeId(cell.v) === targetId || (cell.f && normalizeId(cell.f) === targetId);
+        }
+        return normalizeId(cell) === targetId;
+      });
+
+      if (!matchedRow) return null;
+
+      const getVal = (idx) => {
+        if (idx < 0 || idx >= matchedRow.length) return "";
+        const cell = matchedRow[idx];
+        if (cell && typeof cell === "object" && "v" in cell) {
+          return idx === colMap.studentId && cell.f ? cell.f : cell.v;
+        }
+        return cell;
+      };
+
+      return normalizeStudentObject({
+        studentId: getVal(colMap.studentId),
+        name: getVal(colMap.name),
+        classroom: getVal(colMap.classroom),
+        number: getVal(colMap.number),
+        preMidterm: getVal(colMap.preMidterm),
+        midterm: getVal(colMap.midterm),
+        postMidterm: getVal(colMap.postMidterm),
+        final: getVal(colMap.final),
+        total: getVal(colMap.total),
+        grade: getVal(colMap.grade),
+        note: getVal(colMap.note)
+      });
+    }
+
+    function normalizeStudentObject(raw) {
+      const toNumOrNull = (val) => {
+        if (val === "" || val === null || val === undefined) return null;
+        const n = Number(val);
+        return Number.isFinite(n) ? n : null;
+      };
+
+      const pre = toNumOrNull(raw.preMidterm);
+      const mid = toNumOrNull(raw.midterm);
+      const post = toNumOrNull(raw.postMidterm);
+      const fin = toNumOrNull(raw.final);
+
+      let total = toNumOrNull(raw.total);
+      if (total === null && [pre, mid, post, fin].some((v) => v !== null)) {
+        total = (pre || 0) + (mid || 0) + (post || 0) + (fin || 0);
+      }
+
+      return {
+        studentId: String(raw.studentId ?? "").trim(),
+        name: String(raw.name ?? "").trim() || "ไม่ระบุชื่อ",
+        classroom: String(raw.classroom ?? "").trim(),
+        number: String(raw.number ?? "").trim(),
+        preMidterm: raw.preMidterm,
+        midterm: raw.midterm,
+        postMidterm: raw.postMidterm,
+        final: raw.final,
+        total: total !== null ? total : raw.total,
+        grade: String(raw.grade ?? "").trim(),
+        note: String(raw.note ?? "").trim()
+      };
+    }
+
+    function formatScoreDisplay(val) {
+      if (val === "" || val === null || val === undefined) return "-";
+      const n = Number(val);
+      if (Number.isFinite(n)) {
+        return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, "");
+      }
+      return String(val);
+    }
+
+    function setProgressBar(barEl, val, maxVal) {
+      const n = Number(val);
+      if (!Number.isFinite(n) || maxVal <= 0) {
+        barEl.style.width = "0%";
+        return;
+      }
+      const pct = Math.max(0, Math.min(100, (n / maxVal) * 100));
+      barEl.style.width = `${pct.toFixed(1)}%`;
+    }
+
+    function calculateThaiGrade(total, maxTotal) {
+      const n = Number(total);
+      if (!Number.isFinite(n) || maxTotal <= 0) return "-";
+      const pct = (n / maxTotal) * 100;
+      if (pct >= 80) return "4";
+      if (pct >= 75) return "3.5";
+      if (pct >= 70) return "3";
+      if (pct >= 65) return "2.5";
+      if (pct >= 60) return "2";
+      if (pct >= 55) return "1.5";
+      if (pct >= 50) return "1";
+      return "0";
+    }
+
+    function renderStudentResult(student) {
+      el.studentName.textContent = student.name;
+      el.studentAvatar.textContent = student.name.charAt(0) || "น";
+      el.resStudentId.textContent = student.studentId;
+
+      if (student.classroom) {
+        el.resClassroom.textContent = student.classroom;
+        el.resClassroomWrap.style.display = "inline";
+      } else {
+        el.resClassroomWrap.style.display = "none";
+      }
+
+      if (student.number) {
+        el.resNumber.textContent = student.number;
+        el.resNumberWrap.style.display = "inline";
+      } else {
+        el.resNumberWrap.style.display = "none";
+      }
+
+      el.scorePre.textContent = formatScoreDisplay(student.preMidterm);
+      el.scoreMid.textContent = formatScoreDisplay(student.midterm);
+      el.scorePost.textContent = formatScoreDisplay(student.postMidterm);
+      el.scoreFinal.textContent = formatScoreDisplay(student.final);
+      el.scoreTotal.textContent = formatScoreDisplay(student.total);
+
+      // รีเซ็ตก่อนเพื่อให้ animation ทำงานทุกครั้งที่ค้นหาใหม่
+      [el.barPre, el.barMid, el.barPost, el.barFinal].forEach((b) => (b.style.width = "0%"));
+      requestAnimationFrame(() => {
+        setProgressBar(el.barPre, student.preMidterm, CONFIG.MAX_SCORES.preMidterm);
+        setProgressBar(el.barMid, student.midterm, CONFIG.MAX_SCORES.midterm);
+        setProgressBar(el.barPost, student.postMidterm, CONFIG.MAX_SCORES.postMidterm);
+        setProgressBar(el.barFinal, student.final, CONFIG.MAX_SCORES.final);
+      });
+
+      if (CONFIG.SHOW_GRADE) {
+        if (student.grade) {
+          el.scoreGrade.textContent = student.grade;
+        } else if (CONFIG.AUTO_CALCULATE_GRADE) {
+          el.scoreGrade.textContent = calculateThaiGrade(student.total, CONFIG.MAX_SCORES.total);
+        } else {
+          el.scoreGrade.textContent = "-";
+        }
+      }
+
+      if (student.note) {
+        el.noteText.textContent = student.note;
+        el.noteBox.classList.add("visible");
+      } else {
+        el.noteBox.classList.remove("visible");
+      }
+
+      const now = new Date();
+      let formattedTime = "";
+      try {
+        formattedTime = now.toLocaleString("th-TH", {
+          dateStyle: "medium",
+          timeStyle: "short"
+        });
+      } catch (e) {
+        formattedTime = now.toLocaleString("th-TH");
+      }
+      el.checkedAtText.textContent = `ตรวจสอบเมื่อ: ${formattedTime}`;
+
+      el.resultSection.classList.add("visible");
+      el.resultSection.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    initPage();
+  </script>
+</body>
+</html>
